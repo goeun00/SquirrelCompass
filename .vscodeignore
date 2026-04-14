@@ -1,0 +1,37 @@
+# VSIX 패키징에서 제외할 파일들
+
+# 개발 도구
+node_modules/**
+.vscode/**
+.github/**
+
+# 소스맵 / 빌드 임시파일
+out/**
+dist/**
+coverage/**
+
+# 설정 / 환경변수
+.env
+.env.*
+.eslintrc*
+.prettierrc*
+tsconfig*.json
+jsconfig.json
+webpack.config.js
+
+# 테스트
+test/**
+**/*.test.js
+**/*.spec.js
+**/__tests__/**
+
+# 문서 / 기타
+.gitignore
+.gitattributes
+CHANGELOG.md
+CONTRIBUTING.md
+*.vsix
+
+# OS
+.DS_Store
+Thumbs.db

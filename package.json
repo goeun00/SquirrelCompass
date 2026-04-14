@@ -1,0 +1,109 @@
+{
+	"name": "squirrel-compass",
+	"displayName": "🐿️ SquirrelCompass - AI Code Review",
+	"description": "귀여운 다람쥐 도토리가 Gemini AI로 코드리뷰를 해드립니다",
+	"version": "1.0.0",
+	"engines": {
+		"vscode": "^1.85.0"
+	},
+	"categories": [
+		"Other",
+		"Linters"
+	],
+	"activationEvents": [],
+	"main": "./src/extension.js",
+	"contributes": {
+		"commands": [
+			{
+				"command": "squirrelCompass.openPanel",
+				"title": "🐿️ SquirrelCompass: 도토리 열기"
+			},
+			{
+				"command": "squirrelCompass.reviewCurrentFile",
+				"title": "🐿️ SquirrelCompass: 현재 파일 코드리뷰"
+			},
+			{
+				"command": "squirrelCompass.reviewSelectedFiles",
+				"title": "🐿️ SquirrelCompass: 선택한 파일들 코드리뷰"
+			},
+			{
+				"command": "squirrelCompass.setApiKey",
+				"title": "🐿️ SquirrelCompass: Gemini API 키 설정"
+			}
+		],
+		"menus": {
+			"explorer/context": [
+				{
+					"command": "squirrelCompass.reviewSelectedFiles",
+					"when": "explorerViewletFocus",
+					"group": "squirrel@1"
+				}
+			],
+			"editor/context": [
+				{
+					"command": "squirrelCompass.reviewCurrentFile",
+					"group": "squirrel@1"
+				}
+			]
+		},
+		"configuration": {
+			"title": "SquirrelCompass",
+			"properties": {
+				"squirrelCompass.geminiApiKey": {
+					"type": "string",
+					"default": "",
+					"description": "Gemini API 키 (https://aistudio.google.com/app/apikey)"
+				},
+				"squirrelCompass.reviewLanguage": {
+					"type": "string",
+					"default": "korean",
+					"enum": [
+						"korean",
+						"english"
+					],
+					"description": "코드리뷰 언어"
+				}
+			}
+		},
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "squirrelCompass",
+					"title": "SquirrelCompass",
+					"icon": "resources/squirrel.svg"
+				}
+			]
+		},
+		"views": {
+			"squirrelCompass": [
+				{
+					"type": "webview",
+					"id": "squirrelCompass.chatView",
+					"name": "🐿️ 도토리"
+				}
+			]
+		}
+	},
+	"scripts": {
+		"vscode:prepublish": "npm run compile",
+		"compile": "echo 'No compilation needed'",
+		"lint": "eslint src",
+		"package": "vsce package"
+	},
+	"devDependencies": {
+		"@vscode/vsce": "^2.22.0"
+	},
+	"keywords": [
+		"gemini",
+		"ai",
+		"code-review",
+		"squirrel"
+	],
+	"author": "You",
+	"license": "MIT",
+	"__metadata": {
+		"installedTimestamp": 1774313954583,
+		"targetPlatform": "undefined",
+		"size": 43407
+	}
+}

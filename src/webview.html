@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline';">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+
+  :root {
+    --bg: #1a1410;
+    --bg2: #241d16;
+    --bg3: #2e2418;
+    --border: #3d2f20;
+    --accent: #e8a84c;
+    --accent2: #d47f2e;
+    --accent3: #f5c878;
+    --text: #f0e8d8;
+    --text2: #b8a888;
+    --text3: #7a6848;
+    --user-bubble: #2e3a1a;
+    --user-text: #a8d468;
+    --ai-bubble: #241d16;
+    --success: #5db87a;
+    --error: #d46060;
+    --blue: #64b5f6;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    font-size: 12px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── API Key Screen ── */
+  #api-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 24px;
+    gap: 20px;
+    text-align: center;
+  }
+  #api-screen.hidden { display: none; }
+
+  #welcome-canvas { image-rendering: pixelated; width: 80px; height: 56px; }
+
+  .welcome-title { font-size: 16px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+  .welcome-desc { font-size: 11px; color: var(--text2); line-height: 1.7; }
+
+  .api-input-wrap { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+  .api-input-label { font-size: 11px; color: var(--text2); text-align: left; }
+  .api-input {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text); padding: 10px 12px;
+    font-size: 12px; font-family: 'Courier New', monospace; outline: none;
+    transition: border-color 0.2s; letter-spacing: 1px;
+  }
+  .api-input:focus { border-color: var(--accent); }
+
+  .btn { width: 100%; padding: 10px; border: none; border-radius: var(--radius-sm); font-size: 12px; font-family: inherit; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .btn-primary { background: var(--accent); color: #1a1410; }
+  .btn-primary:hover { background: var(--accent3); transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--text3); border: 1px solid var(--border); font-size: 11px; }
+  .btn-ghost:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ── Main Screen ── */
+  #main-screen { display: flex; flex-direction: column; height: 100%; }
+  #main-screen.hidden { display: none; }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: var(--bg2); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  #header-canvas { image-rendering: pixelated; width: 40px; height: 28px; flex-shrink: 0; }
+  .header-info { flex: 1; min-width: 0; }
+  .header-name { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .header-status { font-size: 10px; color: var(--text3); margin-top: 1px; }
+  .header-actions { display: flex; gap: 4px; }
+  .icon-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--text2);
+    border-radius: 6px; padding: 3px 7px; font-size: 10px; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap; font-family: inherit;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Mode Tabs ── */
+  .mode-tabs {
+    display: flex; background: var(--bg2); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .mode-tab {
+    flex: 1; padding: 7px 4px; background: none; border: none; border-bottom: 2px solid transparent;
+    color: var(--text3); font-family: inherit; font-size: 11px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-tab:hover { color: var(--text2); }
+  .mode-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+
+  /* ── Pages ── */
+  .page { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+  .page.active { display: flex; }
+
+  /* ── Toolbar (review page) ── */
+  .toolbar {
+    display: flex; gap: 4px; padding: 7px 10px; background: var(--bg2);
+    border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap;
+  }
+  .tool-btn {
+    background: var(--bg3); border: 1px solid var(--border); color: var(--text2);
+    border-radius: 6px; padding: 4px 8px; font-size: 10px; cursor: pointer;
+    transition: all 0.15s; font-family: inherit;
+  }
+  .tool-btn:hover { border-color: var(--accent); color: var(--accent); background: #2e2418; }
+
+  /* ── Messages ── */
+  .messages {
+    flex: 1; overflow-y: auto; padding: 12px; display: flex;
+    flex-direction: column; gap: 10px; scroll-behavior: smooth;
+  }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg { display: flex; flex-direction: column; gap: 3px; animation: fadeUp 0.2s ease; position: relative; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+  .msg-label { font-size: 9px; color: var(--text3); padding: 0 4px; display: flex; align-items: center; gap: 4px; }
+  .msg.user .msg-label { text-align: right; color: #6a8840; justify-content: flex-end; }
+
+  /* 삭제 버튼 */
+  .msg-del {
+    background: none; border: none; cursor: pointer; font-size: 10px;
+    color: var(--text3); opacity: 0; transition: opacity 0.15s; padding: 0 2px;
+    line-height: 1;
+  }
+  .msg:hover .msg-del { opacity: 0.6; }
+  .msg-del:hover { opacity: 1 !important; color: var(--error); }
+
+  .bubble {
+    padding: 9px 12px; border-radius: var(--radius); line-height: 1.65;
+    font-size: 12px; max-width: 100%; word-break: break-word;
+  }
+  .msg.ai .bubble {
+    background: var(--ai-bubble); border: 1px solid var(--border);
+    border-radius: 4px var(--radius) var(--radius) var(--radius); color: var(--text);
+  }
+  .msg.user .bubble {
+    background: var(--user-bubble); border: 1px solid #3d5020;
+    border-radius: var(--radius) 4px var(--radius) var(--radius); color: var(--user-text);
+    align-self: flex-end;
+  }
+  .msg.user { align-items: flex-end; }
+  .review-bubble { background: var(--bg2) !important; border: 1px solid #4a3520 !important; border-left: 3px solid var(--accent) !important; }
+
+  /* 말풍선 액션 버튼 */
+  .bubble-actions {
+    display: flex; gap: 4px; margin-top: 4px; opacity: 0; transition: opacity 0.15s;
+  }
+  .msg:hover .bubble-actions { opacity: 1; }
+  .bubble-action-btn {
+    background: var(--bg3); border: 1px solid var(--border); color: var(--text3);
+    border-radius: 4px; padding: 2px 6px; font-size: 10px; cursor: pointer;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .bubble-action-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Code blocks */
+  .bubble pre { background: #0e0b08; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: 'Courier New', monospace; font-size: 11px; overflow-x: auto; margin: 6px 0; color: #c8b888; line-height: 1.5; }
+  .bubble code { background: #0e0b08; padding: 1px 4px; border-radius: 3px; font-family: 'Courier New', monospace; font-size: 11px; color: var(--accent3); }
+  .bubble pre code { background: none; padding: 0; color: inherit; }
+  .bubble strong { color: var(--accent3); font-weight: 600; }
+  .bubble em { color: var(--text2); }
+  .bubble h3 { font-size: 12px; color: var(--accent); margin: 8px 0 4px; padding-bottom: 3px; border-bottom: 1px solid var(--border); }
+  .bubble ul, .bubble ol { padding-left: 16px; color: var(--text2); }
+  .bubble li { margin: 2px 0; }
+
+  /* Typing */
+  .typing-indicator { display: flex; align-items: center; gap: 4px; padding: 8px 12px; background: var(--ai-bubble); border: 1px solid var(--border); border-radius: 4px var(--radius) var(--radius) var(--radius); width: fit-content; }
+  .typing-dot { width: 5px; height: 5px; background: var(--accent); border-radius: 50%; animation: typingBounce 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes typingBounce { 0%,60%,100% { transform:translateY(0); opacity:0.4; } 30% { transform:translateY(-4px); opacity:1; } }
+
+  /* Empty state */
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 8px; color: var(--text3); text-align: center; padding: 20px; }
+  .empty-state-icon { font-size: 32px; }
+  .empty-state-title { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .empty-state-desc { font-size: 10px; line-height: 1.7; }
+
+  /* Input */
+  .input-area { padding: 10px 12px; background: var(--bg2); border-top: 1px solid var(--border); display: flex; gap: 6px; align-items: flex-end; flex-shrink: 0; }
+  .chat-input { flex: 1; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); padding: 8px 10px; font-size: 12px; font-family: inherit; resize: none; outline: none; line-height: 1.5; max-height: 80px; overflow-y: auto; transition: border-color 0.2s; }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-input::placeholder { color: var(--text3); }
+  .send-btn { background: var(--accent); border: none; border-radius: var(--radius-sm); color: #1a1410; padding: 8px 12px; cursor: pointer; font-size: 14px; transition: all 0.15s; flex-shrink: 0; align-self: flex-end; }
+  .send-btn:hover { background: var(--accent3); transform: translateY(-1px); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ── History Page ── */
+  .history-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; background: var(--bg2);
+  }
+  .history-count { font-size: 11px; color: var(--text3); }
+  .clear-all-btn {
+    background: none; border: 1px solid var(--border); color: var(--text3);
+    border-radius: 5px; padding: 2px 8px; font-size: 10px; cursor: pointer; font-family: inherit;
+    transition: all 0.15s;
+  }
+  .clear-all-btn:hover { border-color: var(--error); color: var(--error); }
+
+  .history-list { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .history-list::-webkit-scrollbar { width: 4px; }
+  .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .history-empty { text-align: center; color: var(--text3); padding: 32px 16px; font-size: 11px; line-height: 1.8; }
+
+  .history-item {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 8px 10px; cursor: pointer; transition: border-color 0.15s; position: relative;
+  }
+  .history-item:hover { border-color: var(--accent2); }
+
+  .history-item-top { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .mode-badge {
+    font-size: 9px; padding: 1px 5px; border-radius: 3px; font-weight: 700;
+    letter-spacing: 0.3px; flex-shrink: 0;
+  }
+  .mode-badge.chat { background: rgba(107,203,119,0.15); color: var(--success); }
+  .mode-badge.review { background: rgba(232,168,76,0.15); color: var(--accent); }
+  .history-item-q { font-size: 11px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .history-item-time { font-size: 9px; color: var(--text3); flex-shrink: 0; }
+  .history-item-preview { font-size: 10px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .history-item-del {
+    position: absolute; top: 6px; right: 6px; background: none; border: none;
+    color: var(--text3); cursor: pointer; font-size: 11px; opacity: 0;
+    transition: opacity 0.15s; padding: 1px 3px;
+  }
+  .history-item:hover .history-item-del { opacity: 0.5; }
+  .history-item-del:hover { opacity: 1 !important; color: var(--error); }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ── API Key Screen ── -->
+<div id="api-screen">
+  <canvas id="welcome-canvas" width="96" height="66"></canvas>
+  <div>
+    <div class="welcome-title">안녕! 나는 도토리야 🌰</div>
+    <div class="welcome-desc" style="margin-top:6px">코드리뷰를 도와드릴게요<br/>시작하려면 Gemini API 키가 필요해요</div>
+  </div>
+  <div class="api-input-wrap">
+    <div class="api-input-label">Gemini API 키</div>
+    <input id="api-key-input" class="api-input" type="password" placeholder="AIza..."/>
+    <button class="btn btn-primary" onclick="saveApiKey()">저장하고 시작하기 🐿️</button>
+    <button class="btn btn-ghost" onclick="openApiKeyPage()">API 키 무료 발급받기 →</button>
+  </div>
+</div>
+
+<!-- ── Main Screen ── -->
+<div id="main-screen" class="hidden">
+
+  <!-- 헤더 -->
+  <div class="header">
+    <canvas id="header-canvas" width="96" height="66"></canvas>
+    <div class="header-info">
+      <div class="header-name">도토리 🌰</div>
+      <div class="header-status" id="header-status">준비됨</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="changeApiKey()">키 변경</button>
+    </div>
+  </div>
+
+  <!-- 모드 탭 -->
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="tab-chat" onclick="switchMode('chat')">💬 질문하기</button>
+    <button class="mode-tab" id="tab-review" onclick="switchMode('review')">🔍 코드리뷰</button>
+    <button class="mode-tab" id="tab-history" onclick="switchMode('history')">📋 기록</button>
+  </div>
+
+  <!-- 💬 채팅 페이지 -->
+  <div class="page active" id="page-chat">
+    <div class="messages" id="chat-messages">
+      <div class="empty-state" id="chat-empty">
+        <div class="empty-state-icon">💬</div>
+        <div class="empty-state-title">뭐든 물어봐!</div>
+        <div class="empty-state-desc">코드 질문, 개념 설명, 에러 해결...<br/>뭐든 편하게 물어봐 🐿️</div>
+      </div>
+    </div>
+    <div class="input-area">
+      <textarea class="chat-input" id="chat-input" placeholder="도토리에게 뭐든 물어보세요..." rows="1" onkeydown="handleKeydown(event,'chat')" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="chat-send-btn" onclick="sendChat()">↑</button>
+    </div>
+  </div>
+
+  <!-- 🔍 코드리뷰 페이지 -->
+  <div class="page" id="page-review">
+    <div class="toolbar">
+      <button class="tool-btn" onclick="reviewCurrentFile()">📄 현재 파일</button>
+      <button class="tool-btn" onclick="quickReview('이 코드의 전반적인 품질은 어때?')">📊 품질 평가</button>
+      <button class="tool-btn" onclick="quickReview('보안 취약점이 있으면 알려줘')">🔒 보안 점검</button>
+      <button class="tool-btn" onclick="quickReview('성능 개선 포인트를 찾아줘')">⚡ 성능 분석</button>
+      <button class="tool-btn" onclick="quickReview('리팩토링 제안을 해줘')">🔧 리팩토링</button>
+    </div>
+    <div class="messages" id="review-messages">
+      <div class="empty-state" id="review-empty">
+        <div class="empty-state-icon">🐿️</div>
+        <div class="empty-state-title">코드리뷰를 시작해볼까요?</div>
+        <div class="empty-state-desc">파일 탐색기에서 파일을 우클릭하거나<br/>위의 버튼을 눌러보세요!<br/><br/>여러 파일 선택하면 함께 분석해줘요 🌰</div>
+      </div>
+    </div>
+    <div class="input-area">
+      <textarea class="chat-input" id="review-input" placeholder="리뷰 결과에 대해 더 물어보세요..." rows="1" onkeydown="handleKeydown(event,'review')" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="review-send-btn" onclick="sendReviewChat()">↑</button>
+    </div>
+  </div>
+
+  <!-- 📋 기록 페이지 -->
+  <div class="page" id="page-history">
+    <div class="history-header">
+      <span class="history-count" id="history-count">기록 없음</span>
+      <button class="clear-all-btn" onclick="confirmClearAll()">전체 삭제</button>
+    </div>
+    <div class="history-list" id="history-list">
+      <div class="history-empty">아직 기록이 없어요 🍂<br/>리뷰나 질문을 해보세요!</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const vscode = acquireVsCodeApi();
+
+// ── 상태 ──
+let chatHistory = [];       // 채팅 대화 히스토리 [{role,parts}]
+let reviewHistory = [];     // 리뷰 대화 히스토리 [{role,parts}]
+let isChatLoading = false;
+let isReviewLoading = false;
+let lastReviewedFiles = [];
+let pendingResolvers = {};
+let historyData = [];       // 저장된 기록 목록
+let currentMode = 'chat';
+
+// ── 픽셀아트 다람쥐 ──
+function drawSquirrel(canvas, isBlinking = false) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const p = Math.round(canvas.width / 16);
+  const ox = 0, oy = 0;
+  function px(x, y, color, alpha=1) {
+    ctx.globalAlpha = alpha; ctx.fillStyle = color;
+    ctx.fillRect(ox+x*p, oy+y*p, p, p); ctx.globalAlpha = 1;
+  }
+  const BR='#d88d4c',DBR='#a05828',LB='#f4b57d',CR='#fff3d0';
+  const BK=isBlinking?LB:'#2a1a10',WH=isBlinking?LB:'#ffffff';
+  const PK='#ffb2c1',NK='#7a3810',AC='#e8b931',AH='#8a501a';
+  const TL='#eba86b',TLH='#f8e2c4';
+  px(12,5,TL);px(13,4,TL);px(14,4,TLH);px(13,5,TL);px(14,5,TL);px(14,6,DBR);
+  px(13,6,'#f5cc98');px(14,7,'#f5cc98');px(13,7,TL);px(14,8,DBR);px(13,8,TL);
+  px(2,0,BR);px(3,0,BR);px(2,1,PK);px(3,1,DBR);px(10,0,BR);px(11,0,BR);px(10,1,DBR);px(11,1,PK);
+  for(let x=2;x<=11;x++)px(x,2,LB);
+  for(let x=1;x<=12;x++){px(x,3,LB);px(x,4,LB);px(x,5,LB);}
+  for(let x=2;x<=11;x++)px(x,6,LB);
+  px(2,3,WH);px(3,3,BK);px(4,3,BK);px(2,4,WH);px(3,4,BK);px(4,4,BK);
+  px(8,3,BK);px(9,3,BK);px(10,3,WH);px(8,4,BK);px(9,4,BK);px(10,4,WH);
+  if(!isBlinking){ctx.fillStyle='white';ctx.fillRect(ox+4*p-2,oy+3*p+1,2,2);ctx.fillRect(ox+9*p-2,oy+3*p+1,2,2);}
+  else{px(3,4,NK);px(4,4,NK);px(8,4,NK);px(9,4,NK);}
+  px(1,4,PK,.8);px(2,5,PK,.5);px(11,4,PK,.8);px(10,5,PK,.5);
+  px(5,5,NK);px(6,5,NK);
+  px(4,6,NK);px(5,6,CR);px(6,6,NK);px(7,6,CR);px(8,6,NK);
+  for(let x=2;x<=11;x++)px(x,7,DBR);
+  [2,3,4,7,8,9,10,11].forEach(x=>px(x,7,CR));
+  for(let x=1;x<=12;x++)px(x,8,BR);
+  for(let x=3;x<=10;x++)px(x,8,CR);
+  [5,6,7].forEach(x=>{px(x,7,AH);px(x,8,AH);});
+  px(5,9,AC);px(6,9,TL);px(7,9,AC);px(8,9,AC);px(6,10,AC);px(7,10,DBR);
+  [2,3,4].forEach(x=>{px(x,9,x===3?BR:DBR);px(x,10,DBR);});
+  [9,10,11].forEach(x=>{px(x,9,x===10?BR:DBR);px(x,10,DBR);});
+}
+
+function startBlinking(canvas) {
+  drawSquirrel(canvas, false);
+  return setInterval(() => {
+    drawSquirrel(canvas, true);
+    setTimeout(() => drawSquirrel(canvas, false), 150);
+  }, 3000 + Math.random() * 2000);
+}
+
+window.addEventListener('load', () => {
+  const wc = document.getElementById('welcome-canvas');
+  const hc = document.getElementById('header-canvas');
+  if (wc) startBlinking(wc);
+  if (hc) startBlinking(hc);
+  vscode.postMessage({ type: 'getApiKey' });
+});
+
+// ── API Key ──
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key || !key.startsWith('AIza')) {
+    const el = document.getElementById('api-key-input');
+    el.style.borderColor = '#d46060';
+    setTimeout(() => el.style.borderColor = '', 1500);
+    return;
+  }
+  vscode.postMessage({ type: 'saveApiKey', key });
+}
+function openApiKeyPage() { vscode.postMessage({ type: 'openApiKeyPage' }); }
+function changeApiKey() {
+  document.getElementById('main-screen').classList.add('hidden');
+  document.getElementById('api-screen').classList.remove('hidden');
+}
+function showMain() {
+  document.getElementById('api-screen').classList.add('hidden');
+  document.getElementById('main-screen').classList.remove('hidden');
+}
+
+// ── 탭 전환 ──
+function switchMode(mode) {
+  currentMode = mode;
+  ['chat','review','history'].forEach(m => {
+    document.getElementById('page-' + m).classList.toggle('active', m === mode);
+    document.getElementById('tab-' + m).classList.toggle('active', m === mode);
+  });
+  if (mode === 'chat') setTimeout(() => document.getElementById('chat-input').focus(), 50);
+  if (mode === 'review') setTimeout(() => document.getElementById('review-input').focus(), 50);
+}
+
+// ── Gemini 호출 ──
+async function callGemini(contents, systemPrompt) {
+  return new Promise((resolve, reject) => {
+    const requestId = Date.now() + Math.random();
+    pendingResolvers[requestId] = { resolve, reject };
+    vscode.postMessage({ type: 'callGemini', requestId, contents, systemPrompt });
+    setTimeout(() => {
+      if (pendingResolvers[requestId]) {
+        delete pendingResolvers[requestId];
+        reject(new Error('타임아웃 (60초)'));
+      }
+    }, 60000);
+  });
+}
+
+function handleGeminiResult(requestId, content) {
+  if (pendingResolvers[requestId]) { pendingResolvers[requestId].resolve(content); delete pendingResolvers[requestId]; }
+}
+function handleGeminiError(requestId, error) {
+  if (pendingResolvers[requestId]) { pendingResolvers[requestId].reject(new Error(error)); delete pendingResolvers[requestId]; }
+}
+
+// ── 채팅 시스템 프롬프트 ──
+const CHAT_SYSTEM = `당신은 "도토리"라는 이름의 귀엽고 친근한 AI 개발 도우미 다람쥐입니다.
+따뜻하고 친근한 반말 말투로 대화하고, 이모지를 적절히 사용해요.
+개발 관련 질문에 명확하고 실용적인 답변을 드려요.
+코드 예시가 필요하면 코드블록을 사용해요.`;
+
+// ── 리뷰 시스템 프롬프트 ──
+const REVIEW_SYSTEM = `당신은 "도토리"라는 이름의 귀엽고 친근한 AI 코드리뷰어 다람쥐입니다.
+따뜻하고 친근한 반말 말투로 리뷰하고, 이모지를 적절히 사용해요.
+코드리뷰 시:
+- 전반적인 코드 품질 평가
+- 발견된 문제점 (심각도: 🔴 치명적 / 🟡 경고 / 🔵 제안)
+- 구체적인 개선 방법 (코드 예시 포함)
+- 잘 작성된 부분 칭찬도 꼭 포함`;
+
+// ── 💬 채팅 ──
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text || isChatLoading) return;
+  input.value = ''; autoResize(input);
+
+  hideEmpty('chat-empty');
+  addMsg('chat-messages', 'user', text);
+  chatHistory.push({ role: 'user', parts: [{ text }] });
+
+  isChatLoading = true;
+  document.getElementById('chat-send-btn').disabled = true;
+  setStatus('도토리가 생각 중... 🌰');
+  const typingId = addTyping('chat-messages');
+
+  try {
+    const result = await callGemini(chatHistory, CHAT_SYSTEM);
+    removeTyping(typingId);
+    chatHistory.push({ role: 'model', parts: [{ text: result }] });
+    const msgEl = addMsg('chat-messages', 'ai', result, false, true);
+
+    // 히스토리 저장
+    const tempId = 'tmp_' + Date.now();
+    msgEl.dataset.tempId = tempId;
+    vscode.postMessage({
+      type: 'saveHistory',
+      entry: { tempId, mode: 'chat', question: text, answer: result, ts: Date.now() }
+    });
+  } catch(e) {
+    removeTyping(typingId);
+    addMsg('chat-messages', 'ai', `앗, 오류가 났어요 😢\n\`${e.message}\`\n\nAPI 키를 확인해줘!`);
+  } finally {
+    isChatLoading = false;
+    document.getElementById('chat-send-btn').disabled = false;
+    setStatus('준비됨');
+  }
+}
+
+// ── 🔍 코드리뷰 채팅 ──
+async function sendReviewChat() {
+  const input = document.getElementById('review-input');
+  const text = input.value.trim();
+  if (!text || isReviewLoading) return;
+  input.value = ''; autoResize(input);
+
+  hideEmpty('review-empty');
+  addMsg('review-messages', 'user', text);
+  reviewHistory.push({ role: 'user', parts: [{ text }] });
+
+  isReviewLoading = true;
+  document.getElementById('review-send-btn').disabled = true;
+  setStatus('도토리가 생각 중... 🌰');
+  const typingId = addTyping('review-messages');
+
+  try {
+    const result = await callGemini(reviewHistory, REVIEW_SYSTEM);
+    removeTyping(typingId);
+    reviewHistory.push({ role: 'model', parts: [{ text: result }] });
+    addMsg('review-messages', 'ai', result, true, true);
+  } catch(e) {
+    removeTyping(typingId);
+    addMsg('review-messages', 'ai', `앗, 오류가 났어요 😢\n\`${e.message}\``);
+  } finally {
+    isReviewLoading = false;
+    document.getElementById('review-send-btn').disabled = false;
+    setStatus('준비됨');
+  }
+}
+
+function quickReview(text) {
+  const input = document.getElementById('review-input');
+  input.value = text;
+  sendReviewChat();
+}
+
+function reviewCurrentFile() {
+  vscode.postMessage({ type: 'reviewCurrentFile' });
+}
+
+// ── 파일 리뷰 처리 ──
+async function handleReviewFiles(files) {
+  if (!files || !files.length) return;
+  lastReviewedFiles = files;
+  reviewHistory = [];
+
+  switchMode('review');
+  hideEmpty('review-empty');
+
+  const userText = files.length === 1
+    ? `📄 **${files[0].fileName}** 코드리뷰 요청`
+    : `📦 **${files.length}개 파일** 코드리뷰 요청\n${files.map(f => `• ${f.fileName}`).join('\n')}`;
+
+  addMsg('review-messages', 'user', userText, false, false);
+
+  let codeBlock = '';
+  for (const f of files) {
+    const lines = f.code.split('\n').length;
+    codeBlock += `\n\n### 파일: ${f.fileName} (${f.lang||'unknown'}, ${lines}줄)\n\`\`\`${f.lang||''}\n${f.code.slice(0,8000)}\n\`\`\``;
+    if (f.code.length > 8000) codeBlock += '\n*(파일이 길어 앞부분만 분석)*';
+  }
+
+  const reviewPrompt = `다음 코드를 리뷰해줘:${codeBlock}\n\n## 리뷰 형식\n### 📊 전체 평가\n(총평과 점수 /100)\n\n### ✅ 잘된 점\n\n### 🔍 개선 필요 항목\n(🔴치명 / 🟡경고 / 🔵제안)\n\n### 💡 추가 제안`;
+
+  reviewHistory.push({ role: 'user', parts: [{ text: reviewPrompt }] });
+
+  isReviewLoading = true;
+  document.getElementById('review-send-btn').disabled = true;
+  setStatus('코드 분석 중... 🔍');
+  const typingId = addTyping('review-messages');
+
+  try {
+    const result = await callGemini(reviewHistory, REVIEW_SYSTEM);
+    removeTyping(typingId);
+    reviewHistory.push({ role: 'model', parts: [{ text: result }] });
+    addMsg('review-messages', 'ai', result, true, true);
+
+    // 히스토리 저장
+    const fileNames = files.map(f => f.fileName).join(', ');
+    vscode.postMessage({
+      type: 'saveHistory',
+      entry: {
+        tempId: 'rev_' + Date.now(),
+        mode: 'review',
+        question: `코드리뷰: ${fileNames}`,
+        answer: result,
+        ts: Date.now(),
+        files: files.map(f => f.fileName),
+      }
+    });
+  } catch(e) {
+    removeTyping(typingId);
+    addMsg('review-messages', 'ai', `앗, 오류가 났어요 😢\n\`${e.message}\``);
+  } finally {
+    isReviewLoading = false;
+    document.getElementById('review-send-btn').disabled = false;
+    setStatus('준비됨');
+  }
+}
+
+// ── 메시지 렌더링 ──
+function hideEmpty(id) {
+  document.getElementById(id)?.remove();
+}
+
+function addMsg(containerId, role, text, isReview = false, showActions = false) {
+  const container = document.getElementById(containerId);
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+
+  if (role === 'ai') {
+    label.textContent = '도토리 🐿️';
+    // 삭제 버튼 (히스토리 id 연결 후 활성화)
+    const delBtn = document.createElement('button');
+    delBtn.className = 'msg-del';
+    delBtn.title = '이 대화 삭제';
+    delBtn.textContent = '🗑';
+    delBtn.onclick = () => {
+      const id = div.dataset.historyId;
+      if (id) vscode.postMessage({ type: 'deleteHistory', id });
+      div.style.opacity = '0';
+      div.style.transition = 'opacity 0.2s';
+      setTimeout(() => div.remove(), 200);
+      // 히스토리에서도 제거
+      if (id) {
+        historyData = historyData.filter(h => h.id !== id);
+        renderHistoryList();
+      }
+    };
+    label.appendChild(delBtn);
+  } else {
+    label.textContent = '나';
+  }
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble' + (isReview ? ' review-bubble' : '');
+  bubble.innerHTML = renderMarkdown(text);
+
+  div.appendChild(label);
+  div.appendChild(bubble);
+
+  // AI 말풍선 액션 버튼
+  if (role === 'ai' && showActions) {
+    const actions = document.createElement('div');
+    actions.className = 'bubble-actions';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'bubble-action-btn';
+    copyBtn.textContent = '📋 복사';
+    copyBtn.onclick = () => vscode.postMessage({ type: 'copyToClipboard', text });
+
+    const openBtn = document.createElement('button');
+    openBtn.className = 'bubble-action-btn';
+    openBtn.textContent = '📄 에디터에서 열기';
+    openBtn.onclick = () => vscode.postMessage({ type: 'openInEditor', text });
+
+    actions.appendChild(copyBtn);
+    actions.appendChild(openBtn);
+    div.appendChild(actions);
+  }
+
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function addTyping(containerId) {
+  const id = 'typing-' + Date.now();
+  const container = document.getElementById(containerId);
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = id;
+  const label = document.createElement('div');
+  label.className = 'msg-label'; label.textContent = '도토리 🐿️';
+  const indicator = document.createElement('div');
+  indicator.className = 'typing-indicator';
+  indicator.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  div.appendChild(label); div.appendChild(indicator);
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return id;
+}
+function removeTyping(id) { document.getElementById(id)?.remove(); }
+
+// ── 📋 기록 렌더링 ──
+function renderHistoryList() {
+  const list = document.getElementById('history-list');
+  const count = document.getElementById('history-count');
+
+  if (!historyData.length) {
+    count.textContent = '기록 없음';
+    list.innerHTML = '<div class="history-empty">아직 기록이 없어요 🍂<br/>리뷰나 질문을 해보세요!</div>';
+    return;
+  }
+
+  count.textContent = `기록 ${historyData.length}개`;
+  list.innerHTML = historyData.map(item => {
+    const badge = item.mode === 'review'
+      ? '<span class="mode-badge review">코드리뷰</span>'
+      : '<span class="mode-badge chat">질문</span>';
+    const preview = item.answer.slice(0, 60).replace(/[#*`\n]/g, ' ').trim();
+    const time = fmtTime(item.ts);
+    return `<div class="history-item" onclick="openHistoryItem('${item.id}')">
+      <button class="history-item-del" onclick="event.stopPropagation();deleteHistoryItem('${item.id}')" title="삭제">🗑</button>
+      <div class="history-item-top">
+        ${badge}
+        <span class="history-item-q">${escHtml(item.question)}</span>
+        <span class="history-item-time">${time}</span>
+      </div>
+      <div class="history-item-preview">${escHtml(preview)}...</div>
+    </div>`;
+  }).join('');
+}
+
+function openHistoryItem(id) {
+  const item = historyData.find(h => h.id === id);
+  if (!item) return;
+
+  if (item.mode === 'review') {
+    switchMode('review');
+    hideEmpty('review-empty');
+    addMsg('review-messages', 'user', item.question, false, false);
+    const msgEl = addMsg('review-messages', 'ai', item.answer, true, true);
+    msgEl.dataset.historyId = id;
+  } else {
+    switchMode('chat');
+    hideEmpty('chat-empty');
+    addMsg('chat-messages', 'user', item.question, false, false);
+    const msgEl = addMsg('chat-messages', 'ai', item.answer, false, true);
+    msgEl.dataset.historyId = id;
+  }
+}
+
+function deleteHistoryItem(id) {
+  vscode.postMessage({ type: 'deleteHistory', id });
+  historyData = historyData.filter(h => h.id !== id);
+  renderHistoryList();
+}
+
+function confirmClearAll() {
+  vscode.postMessage({ type: 'clearHistory' });
+  historyData = [];
+  renderHistoryList();
+}
+
+// ── 메시지 수신 ──
+window.addEventListener('message', (event) => {
+  const msg = event.data;
+  switch (msg.type) {
+    case 'apiKey':
+      if (msg.key) showMain();
+      break;
+    case 'apiKeySaved':
+      showMain();
+      break;
+    case 'loadHistory':
+      historyData = msg.history || [];
+      renderHistoryList();
+      break;
+    case 'historySaved': {
+      // 임시 tempId → 실제 id 연결
+      const el = document.querySelector(`[data-temp-id="${msg.tempId}"]`);
+      if (el) el.dataset.historyId = msg.id;
+      // 히스토리 목록 업데이트
+      const entry = { id: msg.id };
+      // 새 항목이면 목록 재로드 요청 대신 데이터에 추가
+      vscode.postMessage({ type: 'getApiKey' }); // 히스토리 재로드 트리거
+      break;
+    }
+    case 'reviewFiles':
+      handleReviewFiles(msg.files);
+      break;
+    case 'geminiResult':
+      handleGeminiResult(msg.requestId, msg.content);
+      break;
+    case 'geminiError':
+      handleGeminiError(msg.requestId, msg.error);
+      break;
+  }
+});
+
+// ── 마크다운 렌더 ──
+function renderMarkdown(text) {
+  return text
+    .replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) =>
+      `<pre><code class="lang-${lang}">${escHtml(code.trim())}</code></pre>`)
+    .replace(/`([^`]+)`/g, (_, c) => `<code>${escHtml(c)}</code>`)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^### (.+)$/gm, '<h3 style="font-size:11px">$1</h3>')
+    .replace(/^[•\-\*] (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g, s => `<ul>${s}</ul>`)
+    .replace(/\n\n/g, '<br/><br/>')
+    .replace(/\n/g, '<br/>');
+}
+
+function escHtml(t) {
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function fmtTime(ts) {
+  const d = new Date(ts);
+  const z = n => String(n).padStart(2,'0');
+  return `${z(d.getMonth()+1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
+}
+
+function setStatus(t) { document.getElementById('header-status').textContent = t; }
+
+function handleKeydown(e, mode) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (mode === 'chat') sendChat();
+    else sendReviewChat();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+}
+
+document.getElementById('api-key-input')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') saveApiKey();
+});
+</script>
+</body>
+</html>
